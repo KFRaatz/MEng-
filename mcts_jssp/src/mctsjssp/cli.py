@@ -98,18 +98,38 @@ def cmd_validate_env(args) -> int:
 def cmd_pilot(args) -> int:
     from .experiments.pilot import pilot_study
 
+    from .experiments.config import get
+
     cfg = _load(args)
-    out_dir = Path(cfg["paths"]["results"]) / "pilot"
+    out_dir = Path(cfg["paths"]["results"]) / str(get(cfg, "pilot.out", "pilot"))
     out_dir.mkdir(parents=True, exist_ok=True)
     print("Pilot study: time per iteration of every configuration")
     res = pilot_study(cfg)
-    for name in ("timing", "by_configuration", "design", "training"):
-        res[name].to_csv(out_dir / f"{name}.csv", index=False)
-    _print_table(res["by_configuration"], "Core hours of the full design, by experiment and configuration")
+    for name in ("timing", "by_configuration", "design", "training", "iteration_table", "iteration_table_sampled",
+                 "self_labelling", "training_plan"):
+        if isinstance(res.get(name), pd.DataFrame):
+            res[name].to_csv(out_dir / f"{name}.csv", index=False)
+    _print_table(res["by_configuration"], "Core hours of the design, by experiment and configuration")
     cols = ["design", "total_core_hours", "wall_hours", "fits"]
     _print_table(res["design"][cols], f"Design and reductions (wall hours with {res['workers']} workers; "
                                       f"{res['available_hours']:g} hours available)")
-    _print_table(res["training"], "Self-play training: hours per generation in one process")
+    if isinstance(res.get("training"), pd.DataFrame):
+        _print_table(res["training"], "Self-play training: hours per generation in one process")
+    if isinstance(res.get("iteration_table"), pd.DataFrame):
+        _print_table(res["iteration_table"], "Time of one iteration at the first decision (ms), at the levels of "
+                                             "the experiments (Table 4.3)")
+    if isinstance(res.get("self_labelling"), pd.DataFrame):
+        cols = [c for c in ("model", "teacher", "seconds_teacher", "seconds_per_iteration", "minutes_20_iterations",
+                            "minutes_50_iterations") if c in res["self_labelling"].columns]
+        _print_table(res["self_labelling"][cols], f"Self-labelling: one iteration with {res['workers']} workers and "
+                                                  f"the estimated minutes of the whole training")
+    if isinstance(res.get("training_plan"), pd.DataFrame) and not res["training_plan"].empty:
+        plan_table = res["training_plan"]
+        total = plan_table[plan_table["network"] == "total"]
+        if len(total):
+            print(f"\nTraining ({total['timed_as'].iloc[0]}): about "
+                  f"{float(total['minutes_20_iterations'].iloc[0]) / 60:.1f} to "
+                  f"{float(total['minutes_50_iterations'].iloc[0]) / 60:.1f} hours (20 to 50 iterations each)")
     print(f"\nTables written to {out_dir}")
     return 0
 
@@ -165,6 +185,7 @@ def _train_config(cfg: dict, name: str, workers=None):
         workers=int(workers if workers is not None else t.get("workers", 1)),
         fit_threads=t.get("fit_threads", "auto"), reference_models=reference,
         inference_backend=cfg.get("inference_backend", "numpy"),
+        teacher_family=spec.get("copies"),
     )
 
 
@@ -357,17 +378,19 @@ def cmd_select_entropy(args) -> int:
     levels = [float(v) for v in get(cfg, "entropy.levels", [0.0, 0.25, 0.5, 0.75])]
     count = int(get(cfg, "entropy.selection.instances", 20))
     iterations = int(get(cfg, "entropy.selection.iterations", 100))
-    specs = []
+    specs, keys = [], []
     for spec in get(cfg, "entropy.selection.configurations", []):
         name, model = spec["name"], spec.get("model")
-        if getattr(args, "missing", False) and name in artifacts.entropy_levels:
-            print(f"[{name}] level chosen earlier ({artifacts.tuned_level(name):g}), kept")
+        key = spec.get("level_key", name)           # e.g. FastLR: fast GR keeps a level of its own
+        if getattr(args, "missing", False) and key in artifacts.entropy_levels:
+            print(f"[{key}] level chosen earlier ({artifacts.tuned_level(key):g}), kept")
             continue
         if model and not artifacts.has_model(model):
-            print(f"[{name}] network {model} is not trained yet, skipped")
+            print(f"[{key}] network {model} is not trained yet, skipped")
             continue
         size = artifacts.model_size(model) if model else tuple(get(cfg, "entropy.default_size", [15, 15]))
         specs.append((name, model, size, list(validation_set(*size)[:count])))
+        keys.append(key)
     # the episodes are independent (every one has its own seed): one per worker process, same result as in one
     # process; default: one worker per physical core (half of the logical CPUs)
     workers = int(args.workers) if args.workers else max(1, (os.cpu_count() or 2) // 2)
@@ -385,10 +408,10 @@ def cmd_select_entropy(args) -> int:
             pool.join()
     print(f"entropy selection: {(time.time() - t0) / 60:.1f} min", flush=True)
     rows = []
-    for (name, model, size, _), res in zip(specs, results):
+    for (name, model, size, _), key, res in zip(specs, keys, results):
         res.update(model=model, size=f"{size[0]}x{size[1]}")
-        artifacts.entropy_levels.set(name, res)
-        rows.append({"configuration": name, "model": model, "best_level": res["best"],
+        artifacts.entropy_levels.set(key, res)
+        rows.append({"configuration": key, "model": model, "best_level": res["best"],
                      **{f"H{lv:g}": score for lv, score in res["scores"].items()}})
     if rows:
         _print_table(pd.DataFrame(rows), f"Entropy level by MCTS with {iterations} iterations on {count} "
@@ -476,8 +499,9 @@ def cmd_robustness(args) -> int:
         sigmas = [float(v) for v in (get(load_config(rq5), "stochastic.sigmas", None) if rq5.exists() else None)
                   or [0.1, 0.2]]
     workers = int(args.workers) if args.workers else max(1, (os.cpu_count() or 2) // 2)
-    result = evaluate(cfg, sigmas, workers)
-    for path in write(result, Path(cfg["paths"]["results"]) / "training"):
+    families = [f.lower() for f in (args.family or [])] or ["lr", "az"]
+    result = evaluate(cfg, sigmas, workers, families=families)
+    for path in write(result, Path(cfg["paths"]["results"]) / "training", suffix=args.suffix or ""):
         print(f"-> {path}")
     return 0
 
@@ -498,8 +522,15 @@ def cmd_disturbed_report(args) -> int:
         print("no network for disturbances validated under disturbances yet")
         return 0
     frame.to_csv(out / "disturbed_history.csv", index=False)
-    rob = out / "robustness.csv"
-    for path in [out / "disturbed_history.csv", *plot(frame, pd.read_csv(rob) if rob.exists() else None, out)]:
+    if getattr(args, "extension", False):          # the fast and small networks: *_x.png, with robustness_x.csv
+        from .analysis.disturbed_report import ROWS_X
+
+        rob = out / "robustness_x.csv"
+        figures = plot(frame, pd.read_csv(rob) if rob.exists() else None, out, ROWS_X, "_x")
+    else:
+        rob = out / "robustness.csv"
+        figures = plot(frame, pd.read_csv(rob) if rob.exists() else None, out)
+    for path in [out / "disturbed_history.csv", *figures]:
         print(f"-> {path}")
     last = frame.sort_values("iteration").groupby(["network", "variant"]).tail(1)
     print(last[["network", "variant", "sigma", "iteration", "best_iteration", "stopped_by"]].to_string(index=False))
@@ -689,8 +720,13 @@ def build_parser() -> argparse.ArgumentParser:
             "disturbances on the validation instances")
     p.add_argument("--sigma", action="append", type=float, help="disturbance level (repeatable; default: RQ5's)")
     p.add_argument("--workers", type=int, help="worker processes (default: half of the logical CPUs)")
+    p.add_argument("--family", action="append",
+                   help="network family, i.e. name prefix (repeatable; default lr and az; extension: flr faz slr saz)")
+    p.add_argument("--suffix", help="added to the names of the output files, e.g. _x (default: none)")
     p = add("disturbed-report", cmd_disturbed_report, "the networks for disturbances over their training")
     p.add_argument("--scratch", help="artifacts folder of the networks trained from scratch (default <artifacts>/scratch)")
+    p.add_argument("--extension", action="store_true",
+                   help="figures of the fast and small networks (*_x.png) instead of those of LR and AZ")
     p = add("compare-training", cmd_compare_training,
             "compare the training styles: self-labelling against AlphaZero-style self-play (Section 3.6.1)")
     p.add_argument("--model", action="append", help=f"networks (repeatable; default {' '.join(SELF_PLAY_MODELS)})")

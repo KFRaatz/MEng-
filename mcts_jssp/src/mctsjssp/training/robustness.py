@@ -50,8 +50,10 @@ def network_names(family: str, size: tuple, sigma: float, scratch: str = "../scr
 
 
 def evaluate(cfg: dict, sigmas: Sequence[float], workers: int = 1, samples: int = 4,
-             scenarios: int = dist.VALIDATION_SCENARIOS, log: Callable[[str], None] = print) -> dict:
-    """Per-instance results, the summary and the tests (DataFrames)."""
+             scenarios: int = dist.VALIDATION_SCENARIOS, log: Callable[[str], None] = print,
+             families: Sequence[str] = FAMILIES) -> dict:
+    """Per-instance results, the summary and the tests (DataFrames).  ``families`` are the prefixes of the networks
+    (``lr``, ``az``; the extension: ``flr``, ``faz``, ``slr``, ``saz``)."""
     artifacts = Artifacts(cfg, log=lambda *_: None)
     seed = int(cfg.get("seed", 0))
     count = int(cfg.get("training", {}).get("validation_instances", 100))
@@ -73,7 +75,7 @@ def evaluate(cfg: dict, sigmas: Sequence[float], workers: int = 1, samples: int 
                     rows.append(dict(sigma=sigma, size=label, family="MWKR", variant="-", network="MWKR",
                                      instance=inst.name, greedy_realised=m_r, sampled_realised=m_r,
                                      greedy_nominal=m_n, greedy_std=np.nan))
-                for family in FAMILIES:
+                for family in families:
                     names = network_names(family, size, sigma)
                     if not artifacts.has_model(names["N"]):
                         continue
@@ -146,8 +148,9 @@ def tests(per_instance: pd.DataFrame, zero_method: str = "zsplit") -> pd.DataFra
     out = []
     if per_instance.empty:
         return pd.DataFrame()
+    families = [f for f in dict.fromkeys(per_instance["family"]) if f not in ("U", "MWKR")]
     for (sigma, size), part in per_instance.groupby(["sigma", "size"], sort=False):
-        for family in ("LR", "AZ"):
+        for family in families:
             for measure in MEASURES:
                 values = {}
                 for variant in VARIANTS:
@@ -187,15 +190,17 @@ def _markdown(frame: pd.DataFrame, digits: int = 4) -> str:
     return "\n".join(lines)
 
 
-def write(result: dict, out_dir: Path) -> list[Path]:
+def write(result: dict, out_dir: Path, suffix: str = "") -> list[Path]:
+    """Tables of :func:`evaluate`; ``suffix`` keeps the files of another set of families apart (e.g. ``_x`` for the
+    extension, so that robustness.csv of LR and AZ stays as it is)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
-    for key, name in (("instances", "robustness_instances.csv"), ("summary", "robustness.csv"),
-                      ("tests", "robustness_tests.csv")):
+    for key, name in (("instances", f"robustness{suffix}_instances.csv"), ("summary", f"robustness{suffix}.csv"),
+                      ("tests", f"robustness{suffix}_tests.csv")):
         path = out_dir / name
         result[key].to_csv(path, index=False)
         paths.append(path)
-    md = out_dir / "robustness.md"
+    md = out_dir / f"robustness{suffix}.md"
     s = result["summary"]
     with open(md, "w", encoding="utf-8") as fh:
         fh.write("Networks under disturbed processing times on the validation instances (mean realised Cmax / LB0 "

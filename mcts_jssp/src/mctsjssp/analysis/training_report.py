@@ -44,6 +44,10 @@ def summary(histories: dict, models_dir: Path) -> pd.DataFrame:
             "last_target_entropy": float(h["target_entropy"].iloc[-1]) if "target_entropy" in h else np.nan,
             "last_policy_entropy": float(h["policy_entropy"].iloc[-1]) if "policy_entropy" in h else np.nan,
             "minutes": float(h["seconds"].sum() / 60) if "seconds" in h else np.nan,
+            # whole training incl. the copy of a teacher and the validation of the start network (newer networks)
+            "minutes_total": float(meta["timing"]["seconds_total"]) / 60 if meta.get("timing") else np.nan,
+            "minutes_teacher": float(meta["timing"]["seconds_teacher"]) / 60 if meta.get("timing") else np.nan,
+            "workers": (meta.get("timing") or {}).get("workers"),
             "model_steps": int(h["model_steps"].iloc[-1]) if "model_steps" in h else None,
         })
     return pd.DataFrame(rows)

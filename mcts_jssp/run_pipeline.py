@@ -27,11 +27,23 @@ import yaml
 ROOT = Path(__file__).resolve().parent
 EXPERIMENTS = ROOT / "configs" / "experiments"
 STEPS = ["validate", "pilot", "budget_test", "tune", "train", "check", "self_play", "compare_training",
-         "select_entropy", "disturbed", "run", "rules", "fixed_states", "analyse", "compare"]
+         "select_entropy", "disturbed", "run", "rules", "pilot_x", "train_x", "disturbed_x", "rq2x", "rq5x",
+         "fixed_states", "analyse", "compare"]
 SELF_PLAY_MODELS = ["lr_6x6", "lr_10x10", "lr_15x15", "az_6x6", "az_10x10", "az_15x15"]
 DISTURBED_SIGMAS = [0.1, 0.2]
 FINE_TUNED = ["lr_15x15", "az_6x6", "az_10x10", "az_15x15"]                # networks of RQ5, from their N
 FROM_SCRATCH = ["lr_6x6", "lr_10x10", "lr_15x15", "az_6x6", "az_10x10", "az_15x15"]   # in this order
+# ---- extension (December 2026; configs/extension.yaml): small deep networks (RQ7), and the fast and small networks
+# under disturbances (RQ5)
+EXTENSION = "configs/extension.yaml"
+SMALL = ["slr_6x6", "slr_10x10", "slr_15x15", "saz_6x6", "saz_10x10", "saz_15x15"]   # in this order (saz copies slr)
+FINE_TUNED_X = ["flr_15x15", "slr_15x15", "faz_6x6", "faz_10x10", "faz_15x15", "saz_6x6", "saz_10x10", "saz_15x15"]
+FROM_SCRATCH_X = ["flr_6x6", "flr_10x10", "flr_15x15", "faz_6x6", "faz_10x10", "faz_15x15",   # in this order: the
+                  "slr_6x6", "slr_10x10", "slr_15x15", "saz_6x6", "saz_10x10", "saz_15x15"]   # teachers come first
+FAMILIES_X = ["flr", "faz", "slr", "saz"]
+NEEDED_X = ["flr_15x15", "slr_15x15", "az_6x6", "az_10x10", "az_15x15", "faz_6x6", "faz_10x10", "faz_15x15",
+            "saz_6x6", "saz_10x10", "saz_15x15"]                       # networks of rq2x
+EXTENSIONS = {"rules": ["rq2"], "rq2x": ["rq2", "rules", "rq3"], "rq5x": ["rq5"]}   # experiment -> analysed with
 
 
 def sigma_tag(sigma: float) -> str:
@@ -321,18 +333,132 @@ class Runner:
         self.cmd("run", "--config", "configs/experiments/rules.yaml", "--workers", self.workers, *extra,
                  experiment="rules")
 
+    # ------------------------------------------------------------------------------------------ extension
+    def _models(self, names) -> list:
+        return [a for n in names for a in ("--model", n)]
+
+    def _hours_left(self, what: str) -> list:
+        left = self.left_hours()
+        if left is not None and left < 0.05:
+            print(f"\n    session time used up before {what}; run the same command again to continue")
+            raise SystemExit(0)
+        return ["--hours", f"{left:.2f}"] if left is not None else []
+
+    def pilot_x(self):
+        """Pilot study of the extension (configs/pilot_extension.yaml): the time per iteration of every configuration
+        of rq2x and rq5x, each network on its own, the core hours of both designs, the time of one iteration at the
+        first decision for all eleven distributions on the instances of Table 4.3, and one iteration of
+        self-labelling of every kind of network still to be trained (results/pilot_x)."""
+        self.cmd("pilot", "--config", "configs/pilot_extension.yaml",
+                 last={"pilot.workers": self.workers, "pilot.available_hours": self.p.get("available_hours", 40)})
+
+    def train_x(self):
+        """The small deep networks of RQ7 (configs/extension.yaml): the small GIN through the sizes (6 x 6 from random
+        weights), then the small AZ networks, each copying the small GIN of its size first; finished networks are
+        skipped.  Then the training report of every network (results/training)."""
+        self.cmd("train", "--config", EXTENSION, *self._models(SMALL), "--workers", self.workers)
+        self.cmd("training-report", "--config", EXTENSION)
+
+    def disturbed_x(self):
+        """The networks for disturbed processing times of fast GR, fast AZ, small GR and small AZ (RQ5), as for LR and
+        AZ (step disturbed): fine-tuned from the nominal network (artifacts/models) and trained from scratch
+        (artifacts/scratch), validated under disturbances; then all of them under disturbances on the validation
+        instances (results/training/robustness_x.*) and their development over the iterations (*_x.png).
+        Needs the nominal networks (steps train and train_x); finished networks are skipped."""
+        ds = self.study.get("disturbed") or {}
+        sigmas = [float(v) for v in ds.get("sigmas", DISTURBED_SIGMAS)]
+        fine_tuned = [f"{n}{sigma_tag(s)}" for s in sigmas for n in FINE_TUNED_X]
+        self.cmd("train", "--config", EXTENSION, *self._models(fine_tuned), "--workers", self.workers)
+        scratch = [f"{n}{sigma_tag(s)}" for s in sigmas for n in FROM_SCRATCH_X]
+        last = {"paths.artifacts": ds.get("scratch", "artifacts/scratch"),
+                "training.reference_models": "artifacts/models"}
+        self.cmd("train", "--config", EXTENSION, *self._models(scratch), "--workers", self.workers, last=last)
+        self.cmd("robustness", "--config", EXTENSION, *[a for s in sigmas for a in ("--sigma", s)],
+                 *[a for f in FAMILIES_X for a in ("--family", f)], "--suffix", "_x", "--workers", self.workers)
+        self.cmd("disturbed-report", "--config", EXTENSION, "--extension")
+
+    def _check_networks(self, names, step: str, folder: str = "models", steps: str = "train_x (and train)") -> None:
+        if self.dry:
+            return
+        models = self.artifacts_dir() / folder if folder == "models" else ROOT / folder
+        missing = [n for n in names if not ((models / n / "best.pt").exists() and (models / n / "summary.json").exists())]
+        if missing:
+            raise SystemExit(f"\n{step}: these networks are not trained yet: {', '.join(missing)}; run the steps "
+                             f"{steps} first")
+
+    def rq2x(self):
+        """Extension of RQ2 and RQ7 (configs/experiments/rq2x.yaml): fast GR and small GR on all 82 instances, AZ,
+        fast AZ and small AZ on the 24 instances of a training size, at the six budgets of RQ2.  The entropy levels of
+        the new networks are chosen on the validation instances first (under their own keys; the other levels are
+        kept), then the runs, then the analysis with RQ2, the rules and the AZ runs of RQ3."""
+        self._check_networks(NEEDED_X, "rq2x")
+        self.cmd("select-entropy", "--config", "configs/experiments/rq2x.yaml", "--workers", self.workers,
+                 "--missing", experiment="rq2x")
+        self.cmd("run", "--config", "configs/experiments/rq2x.yaml", "--workers", self.workers,
+                 *self._hours_left("rq2x"), experiment="rq2x")
+        self._analyse_extension("rq2x")
+
+    def rq5x(self):
+        """Extension of RQ5 (configs/experiments/rq5x.yaml): FIFO, the best fixed distribution on the validation
+        instances, and N, FT and SC of fast GR, small GR, fast AZ and small AZ under disturbances; then the analysis
+        with RQ5.  Needs the networks of the steps train_x and disturbed_x and the levels of step rq2x."""
+        ds = self.study.get("disturbed") or {}
+        tags = [sigma_tag(s) for s in ds.get("sigmas", DISTURBED_SIGMAS)]
+        self._check_networks(["flr_15x15", "slr_15x15"], "rq5x")
+        self._check_networks([f"{n}{t}" for t in tags for n in FINE_TUNED_X], "rq5x", steps="disturbed_x")
+        self._check_networks([f"{n}{t}" for t in tags for n in ("flr_15x15", "slr_15x15", "faz_6x6", "faz_10x10",
+                                                                 "faz_15x15", "saz_6x6", "saz_10x10", "saz_15x15")],
+                             "rq5x", folder=f"{ds.get('scratch', 'artifacts/scratch')}/models", steps="disturbed_x")
+        self.cmd("select-entropy", "--config", "configs/experiments/rq2x.yaml", "--workers", self.workers,
+                 "--missing", experiment="rq2x")              # the levels of the new networks, if not chosen yet
+        self.cmd("run", "--config", "configs/experiments/rq5x.yaml", "--workers", self.workers,
+                 *self._hours_left("rq5x"), experiment="rq5x")
+        self._analyse_extension("rq5x")
+
+    def _analyse_extension(self, experiment: str) -> None:
+        if self.dry or self.finished(experiment):
+            self.cmd("analyse", "--config", f"configs/experiments/{experiment}.yaml",
+                     *self.extension_runs(experiment), experiment=experiment)
+        else:
+            print(f"\n    {experiment}: not all runs are done yet; run the same command again to continue "
+                  f"(its analysis follows the last run)")
+
+    def finished(self, experiment: str) -> bool:
+        """Whether every planned run of an experiment is in its results (meta.json holds the number planned)."""
+        folder = self.run_dir(experiment)
+        try:
+            planned = int(json.loads((folder / "meta.json").read_text(encoding="utf-8"))["runs_planned"])
+            with open(folder / "results.jsonl", encoding="utf-8") as fh:
+                done = {json.loads(line).get("key") for line in fh if line.strip()}
+        except (OSError, KeyError, ValueError):
+            return False
+        return len(done) >= planned
+
+    def extension_runs(self, experiment: str) -> list:
+        """``--with`` arguments of an extension: the runs it is analysed with (rules: RQ2; rq2x: RQ2, the rules and
+        RQ3; rq5x: RQ5)."""
+        others = EXTENSIONS.get(experiment, ["rq2"])
+        out = []
+        for e in others:
+            if self.dry:
+                out += ["--with", f"<results of {e}>"]
+            elif (self.run_dir(e) / "results.jsonl").exists():
+                out += ["--with", str(self.run_dir(e))]
+            else:
+                print(f"\n    {experiment}: no results of {e} yet; analysed without them (run step {e} first)")
+        return out
+
     def fixed_states(self):
         self.cmd("fixed-states", "--config", "configs/experiments/rq3.yaml", "--workers", self.workers,
                  experiment="rq3")
 
     def analyse(self):
         names = list(self.p.get("experiments", []))
-        if "rules" not in names and (self.dry or (self.run_dir("rules") / "results.jsonl").exists()):
-            names.append("rules")                 # the extension, once its runs exist (step rules)
+        for ext in EXTENSIONS:                   # the extensions, once their runs exist (steps rules, rq2x, rq5x)
+            if ext not in names and (self.dry or (self.run_dir(ext) / "results.jsonl").exists()):
+                names.append(ext)
         for e in names:
-            extra = []
-            if e == "rules":                      # analysed with U, MWKR and LR of RQ2
-                extra = ["--with", "<results of rq2>" if self.dry else str(self.run_dir("rq2"))]
+            extra = self.extension_runs(e) if e in EXTENSIONS else []
             self.cmd("analyse", "--config", f"configs/experiments/{e}.yaml", *extra, experiment=e)
 
     def compare(self):

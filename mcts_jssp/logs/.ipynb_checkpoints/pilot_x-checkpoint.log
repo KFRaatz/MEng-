@@ -1,0 +1,67 @@
+settings: study.yaml   workers: 24   steps: pilot_x
+
+=== pilot_x =====================================================
+
+>>> python -m mctsjssp pilot --config configs/pilot_extension.yaml --set seed=3 --set runs=5 --set search.c=1.0 --set search.skip_forced=true --set "entropy.levels=[0.0, 0.25, 0.5, 0.75]" --set time_budget.profile=mean --set time_budget.repeats=3 --set stochastic.scenarios=30 --set training.batch_size=256 --set training.weight_decay=0.0005 --set training.validation_instances=100 --set analysis.alpha=0.05 --set analysis.zero_method=zsplit --set training.method=self_label --set "training.self_label={augment: true, epochs: 4, init: curriculum, instances: 64, iterations: 50, learning_rate: 0.001,
+  min_iterations: 20, patience: 10, samples: 32, select: mean, teacher: {fast_az: flr,
+    ffnn: lr}, temperature: 1.0, window: 3}" --set training.verbose=2 --set training.max_hours=null --set pilot.workers=24 --set pilot.available_hours=40.0
+Pilot study: time per iteration of every configuration
+  AZ    az    6x6  static     sampled     1.454 ms per iteration at the first decision
+  AZ    az   10x10 static     sampled     4.811 ms per iteration at the first decision
+  AZ    az   15x15 static     sampled    11.457 ms per iteration at the first decision
+  AZ    faz   6x6  static     sampled     0.757 ms per iteration at the first decision
+  AZ    faz   6x6  stochastic sampled     0.757 ms per iteration at the first decision
+  AZ    faz  10x10 static     sampled     2.637 ms per iteration at the first decision
+  AZ    faz  10x10 stochastic sampled     2.638 ms per iteration at the first decision
+  AZ    faz  15x15 static     sampled     7.078 ms per iteration at the first decision
+  AZ    faz  15x15 stochastic sampled     7.098 ms per iteration at the first decision
+  AZ    saz   6x6  static     sampled     0.678 ms per iteration at the first decision
+  AZ    saz   6x6  stochastic sampled     0.709 ms per iteration at the first decision
+  AZ    saz  10x10 static     sampled     1.973 ms per iteration at the first decision
+  AZ    saz  10x10 stochastic sampled     2.036 ms per iteration at the first decision
+  AZ    saz  15x15 static     sampled     4.570 ms per iteration at the first decision
+  AZ    saz  15x15 stochastic sampled     4.671 ms per iteration at the first decision
+  FIFO  -     6x6  stochastic sampled     0.116 ms per iteration at the first decision
+  FIFO  -    10x5  stochastic sampled     0.188 ms per iteration at the first decision
+  FIFO  -    10x10 stochastic sampled     0.351 ms per iteration at the first decision
+  FIFO  -    15x5  stochastic sampled     0.313 ms per iteration at the first decision
+  FIFO  -    15x10 stochastic sampled     0.601 ms per iteration at the first decision
+  FIFO  -    15x15 stochastic sampled     0.887 ms per iteration at the first decision
+  FIFO  -    20x5  stochastic sampled     0.470 ms per iteration at the first decision
+  FIFO  -    20x10 stochastic sampled     0.915 ms per iteration at the first decision
+  FIFO  -    20x15 stochastic sampled     1.390 ms per iteration at the first decision
+  FIFO  -    20x20 stochastic sampled     1.857 ms per iteration at the first decision
+  FIFO  -    30x10 stochastic sampled     1.745 ms per iteration at the first decision
+  FIFO  -    50x10 stochastic sampled     3.952 ms per iteration at the first decision
+  LR    flr   6x6  static     sampled     0.634 ms per iteration at the first decision
+  LR    flr   6x6  stochastic sampled     0.644 ms per iteration at the first decision
+  LR    flr  10x5  static     sampled     1.161 ms per iteration at the first decision
+  LR    flr  10x5  stochastic sampled     1.168 ms per iteration at the first decision
+  LR    flr  10x10 static     sampled     2.276 ms per iteration at the first decision
+  LR    flr  10x10 stochastic sampled     2.291 ms per iteration at the first decision
+  LR    flr  15x5  static     sampled     2.140 ms per iteration at the first decision
+  LR    flr  15x5  stochastic sampled     2.137 ms per iteration at the first decision
+  LR    flr  15x10 static     sampled     4.152 ms per iteration at the first decision
+  LR    flr  15x10 stochastic sampled     4.150 ms per iteration at the first decision
+  LR    flr  15x15 static     sampled     6.160 ms per iteration at the first decision
+  LR    flr  15x15 stochastic sampled     6.151 ms per iteration at the first decision
+  LR    flr  20x5  static     sampled     3.644 ms per iteration at the first decision
+  LR    flr  20x5  stochastic sampled     3.694 ms per iteration at the first decision
+  LR    flr  20x10 static     sampled     7.245 ms per iteration at the first decision
+  LR    flr  20x10 stochastic sampled     7.251 ms per iteration at the first decision
+  LR    flr  20x15 static     sampled    10.599 ms per iteration at the first decision
+  LR    flr  20x15 stochastic sampled    10.535 ms per iteration at the first decision
+  LR    flr  20x20 static     sampled    14.312 ms per iteration at the first decision
+  LR    flr  20x20 stochastic sampled    14.076 ms per iteration at the first decision
+  LR    flr  30x10 static     sampled    13.603 ms per iteration at the first decision
+  LR    flr  30x10 stochastic sampled    13.559 ms per iteration at the first decision
+  LR    flr  50x10 static     sampled    38.057 ms per iteration at the first decision
+  LR    flr  50x10 stochastic sampled    38.569 ms per iteration at the first decision
+  LR    slr   6x6  static     sampled     2.345 ms per iteration at the first decision
+  LR    slr   6x6  stochastic sampled     2.323 ms per iteration at the first decision
+  LR    slr  10x5  static     sampled     3.429 ms per iteration at the first decision
+  LR    slr  10x5  stochastic sampled     3.482 ms per iteration at the first decision
+  LR    slr  10x10 static     sampled     6.808 ms per iteration at the first decision
+  LR    slr  10x10 stochastic sampled     6.877 ms per iteration at the first decision
+  LR    slr  15x5  static     sampled     5.131 ms per iteration at the first decision
+  LR    slr  15x5  stochastic sampled     5.207 ms per iteration at the first decision

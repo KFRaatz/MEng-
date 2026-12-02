@@ -15,6 +15,13 @@ Configuration entries::
     - {name: LR, model: lr_15x15, entropy: tuned}
     - {name: LR, model: "lr_{size}", entropy: [0, 0.5]}    # the network of the size of the instance
     - {name: AZ, model: "az_{size}_s{sigma}", instances: rq5_az}
+    - {name: LR, label: FastLR, model: flr_15x15, entropy: tuned, level_key: FastLR}   # fast GR, its own level
+    - {name: AZ, model: "az_{size}", entropy: tuned, instances: rq3, budgets: [{iterations: 25}]}   # own budgets
+
+``level_key`` names the entry of artifacts/entropy_levels.json that holds the tuned level (default: the
+configuration name), so that a second network of the same kind, such as fast GR, gets its own level.
+
+``budgets`` in a configuration replaces the budgets of the file for that configuration only.
 
 ``{size}`` is replaced by the size of the instance (``10x10``) and ``{sigma}`` by the disturbance level
 (``010`` for 0.1).  Budgets are ``{iterations: N}`` or ``{time: N}``, where ``time: N`` is T_N, the time per
@@ -76,12 +83,16 @@ def _size_from_model_name(model: str) -> Optional[tuple]:
     return (int(match.group(1)), int(match.group(2))) if match else None
 
 
-def _levels(spec: dict, artifacts: Optional[Artifacts], tuned_default: float) -> list:
+def _levels(spec: dict, artifacts: Optional[Artifacts], tuned_default: float,
+            tuned_levels: Optional[dict] = None) -> list:
     if spec["name"] == "U":
         return [1.0]
     entropy = spec.get("entropy", "tuned")
     if entropy == "tuned":
-        return [artifacts.tuned_level(spec["name"]) if artifacts is not None else tuned_default]
+        key = spec.get("level_key", spec["name"])
+        if artifacts is not None:
+            return [artifacts.tuned_level(key)]
+        return [float((tuned_levels or {}).get(key, tuned_default))]
     if isinstance(entropy, (int, float)):
         return [float(entropy)]
     return [float(v) for v in entropy]
@@ -101,11 +112,13 @@ def parse_budgets(cfg: dict) -> list[tuple]:
     return out
 
 
-def plan(cfg: dict, artifacts: Optional[Artifacts] = None, tuned_default: float = 0.5) -> list[Planned]:
+def plan(cfg: dict, artifacts: Optional[Artifacts] = None, tuned_default: float = 0.5,
+         tuned_levels: Optional[dict] = None) -> list[Planned]:
     """Expand an experiment configuration into its runs.
 
-    Without ``artifacts`` (pilot study) a tuned entropy level is replaced by ``tuned_default`` and the
-    training size of a network is read from its name.
+    Without ``artifacts`` (pilot study) a tuned entropy level is taken from ``tuned_levels`` ({level key: level},
+    the levels chosen so far) or replaced by ``tuned_default``, and the training size of a network is read from its
+    name.
     """
     names = select_names(cfg["instances"])
     budgets = parse_budgets(cfg)
@@ -126,6 +139,9 @@ def plan(cfg: dict, artifacts: Optional[Artifacts] = None, tuned_default: float 
         c = float(spec.get("c", c_default))
         if "c" in spec and "label" not in spec:
             variant = f"{variant}(c={c:g})"
+        # a configuration may run a subset of budgets of its own (e.g. AZ in rq2x: its I100 and T200 runs, with the
+        # same keys and seeds, come from RQ3)
+        spec_budgets = parse_budgets({"budgets": spec["budgets"]}) if spec.get("budgets") else budgets
         for sigma in sigmas:
             sigma = float(sigma) if sigma else None
             for inst_name in names:
@@ -143,8 +159,8 @@ def plan(cfg: dict, artifacts: Optional[Artifacts] = None, tuned_default: float 
                         calibration = _size_from_model_name(model) or (n, m)
                 else:
                     calibration = None
-                for level in _levels(spec, artifacts, tuned_default):
-                    for kind, value in budgets:
+                for level in _levels(spec, artifacts, tuned_default, tuned_levels):
+                    for kind, value in spec_budgets:
                         for run in range(runs):
                             out.append(Planned(inst_name, name, variant, level, model, calibration, kind, value,
                                                run, sigma, c))

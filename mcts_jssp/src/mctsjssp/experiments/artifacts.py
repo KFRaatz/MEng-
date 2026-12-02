@@ -5,7 +5,8 @@ Everything that is fixed before the main experiments (Section 3.6.3) lives under
     artifacts/
       models/<name>/best.pt        trained networks (with history.json and summary.json)
       temperatures.json            temperature of every (distribution, model, size, entropy level)
-      entropy_levels.json          entropy level used outside RQ3 for MWKR, LR and AZ (and MOR, SPT, FIFO)
+      entropy_levels.json          entropy level used outside RQ3 for MWKR, LR and AZ (and MOR, SPT, FIFO; FastLR, FastAZ,
+                                   SmallLR, SmallAZ: the networks of the extension)
       time_budgets.json            T50 and T200 of every instance (time that U needs per decision)
       tuning/<name>/tuning.json    random-search trials
 """

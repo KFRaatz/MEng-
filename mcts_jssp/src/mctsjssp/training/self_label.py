@@ -46,7 +46,13 @@ has no other start first copies the greedy schedules of the trained LR network o
 ``teacher_instances`` instances, ``teacher_epochs`` epochs), then continues by self-labelling; with
 ``teacher_keep`` the teacher's schedules are part of every later fit, beside the labels of the window (fitted to
 the noisy labels of its own samples alone, AZ forgot what it had copied within a few iterations).  A string
-applies to AZ and fast AZ alike.
+applies to AZ and fast AZ alike.  A network can name its own teacher family under 'models' (``copies``, e.g.
+``copies: slr``: the small AZ networks copy the small GIN of their size instead of the GIN of LR).
+
+Time.  ``summary.json`` records the wall-clock seconds of the whole training (``seconds_total``, from the start of
+the trainer to the summary) and of its parts: the references and validation set (``seconds_setup``), the copy of
+the teacher (``seconds_teacher``), the validation of the start network (``seconds_start``) and the iterations
+(``seconds_iterations``), with the workers, threads and machine they ran on.
 
 Disturbances (RQ5).  A network for disturbed processing times (``sigma``) is validated under disturbances: its
 greedy and sampled schedules of the validation instances are executed in ``validation_scenarios`` fixed
@@ -64,6 +70,7 @@ import json
 import math
 import multiprocessing as mp
 import os
+import platform
 import random
 import re
 import time
@@ -227,6 +234,9 @@ def label_records(inst, sequence, fast: bool):
 # ------------------------------------------------------------------------------------------ trainer
 class SelfLabelTrainer:
     def __init__(self, cfg: TrainConfig, out_dir: str | Path, log: Callable[[str], None] = print):
+        self._t_created = time.perf_counter()
+        self._started_at = time.strftime("%Y-%m-%d %H:%M:%S")
+        self.times = {"seconds_teacher": 0.0, "seconds_start": 0.0, "seconds_baselines": 0.0}
         self.cfg = cfg
         self.sl = {**DEFAULTS, **(cfg.self_label or {})}
         self.out_dir = Path(out_dir)
@@ -302,6 +312,8 @@ class SelfLabelTrainer:
             teacher = self.sl.get("teacher")
             if isinstance(teacher, dict):
                 teacher = teacher.get(self.cfg.kind)
+            if teacher and self.cfg.teacher_family:          # the network's own teacher ('copies' under 'models')
+                teacher = self.cfg.teacher_family
             me = _NAME.fullmatch(self.cfg.name)
             if teacher and self.cfg.kind not in SIZE_FREE and me is not None:
                 base = self.out_dir.parent / f"{teacher}_{me.group(2)}x{me.group(3)}"
@@ -558,12 +570,19 @@ class SelfLabelTrainer:
         stale, stop = 0, "iterations"
         patience = int(sl["patience"]) if sl.get("patience") else None
         started = time.perf_counter()
+        t_iterations = started
+        self.times["seconds_setup"] = started - self._t_created     # validation set, uniform reference, start
         try:
             if self.disturbed:
+                t_part = time.perf_counter()
                 self._baselines(sampler)
+                self.times["seconds_baselines"] = time.perf_counter() - t_part
             if self.teacher_path is not None:
+                t_part = time.perf_counter()
                 self._copy_teacher(sampler)
+                self.times["seconds_teacher"] = time.perf_counter() - t_part
             if self.init_from:                         # the network it starts from competes for best.pt
+                t_part = time.perf_counter()
                 sampled, greedy, tau = self._validate(sampler, -1, training_instances(cfg.n, cfg.m, 4, cfg.seed, 0))
                 score = self._score(sampled, greedy)
                 self.initial = {"from": self.init_from, "sampled": sampled, "greedy": greedy, "score": score,
@@ -571,9 +590,11 @@ class SelfLabelTrainer:
                 self.best_score, self.best_generation = score, -1
                 self.best_scores = {"sampled": sampled, "greedy": greedy}
                 save_checkpoint(self.out_dir / "best.pt", self.model, self._meta(-1, score))
+                self.times["seconds_start"] = time.perf_counter() - t_part
                 if cfg.verbose >= 1:
                     self.log(f"[{cfg.name}] start      | val sampled {sampled:.4f}  greedy {greedy:.4f}  (uniform "
                              f"{self.uniform_score:.4f}) tau {tau:.3g}")
+            t_iterations = time.perf_counter()
             for iteration in range(int(sl["iterations"])):
                 t0 = time.perf_counter()
                 instances = training_instances(cfg.n, cfg.m, int(sl["instances"]), cfg.seed, iteration)
@@ -585,8 +606,11 @@ class SelfLabelTrainer:
                 records = [rec for inst, r in zip(instances, labels) for rec in label_records(inst, r[1], self.fast)]
                 self.window.append(records)
                 self.window = self.window[-int(sl["window"]):]
+                t_fit = time.perf_counter()
                 loss = self._fit()
+                t_val = time.perf_counter()
                 sampled, greedy, tau = self._validate(sampler, iteration, instances)
+                t_done = time.perf_counter()
                 score = self._score(sampled, greedy)
                 row = {
                     "generation": iteration, "search": "SL",
@@ -600,6 +624,7 @@ class SelfLabelTrainer:
                     "best_ratio": min(self.best_score, score), "stale": 0 if score < self.best_score else stale + 1,
                     "elapsed_minutes": (time.perf_counter() - started) / 60,
                     "seconds": time.perf_counter() - t0,
+                    "seconds_sample": t_fit - t0, "seconds_fit": t_val - t_fit, "seconds_validate": t_done - t_val,
                     **self._val_extra,
                 }
                 self.history.append(row)
@@ -635,6 +660,19 @@ class SelfLabelTrainer:
                     break
         finally:
             sampler.close()
+        finished = time.perf_counter()
+        timing = {
+            "seconds_total": finished - self._t_created,
+            "seconds_setup": self.times.get("seconds_setup", 0.0),
+            "seconds_baselines": self.times["seconds_baselines"],
+            "seconds_teacher": self.times["seconds_teacher"],
+            "seconds_start": self.times["seconds_start"],
+            "seconds_iterations": finished - t_iterations,
+            "seconds_per_iteration": (finished - t_iterations) / max(len(self.history), 1),
+            "started_at": self._started_at, "finished_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "workers": int(cfg.workers), "fit_threads": str(sl.get("fit_threads")),
+            "cpu_count": os.cpu_count(), "host": platform.node(),
+        }
         summary = {
             "name": cfg.name, "kind": cfg.kind, "size": f"{cfg.n}x{cfg.m}", "method": "self_label",
             "stopped_by": stop, "generations": len(self.history), "best_generation": self.best_generation,
@@ -646,6 +684,8 @@ class SelfLabelTrainer:
             "validation": "disturbed" if self.disturbed else "nominal",
             "sigma": cfg.sigma, "scenarios": self.scenarios if self.disturbed else 0, "baseline": self.baseline,
             "reference": self.reference_path,
+            "teacher": str(self.teacher_path) if self.teacher_path is not None else None,
+            "timing": timing,
         }
         with open(self.out_dir / "summary.json", "w", encoding="utf-8") as fh:
             json.dump(summary, fh, indent=1)

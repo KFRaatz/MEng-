@@ -1,0 +1,36 @@
+# Extension of RQ5: the best fixed distribution on the validation instances (FIFO) and the fast and small networks
+# under processing-time disturbances, in the design of RQ5 (18 instances; the AZ-type networks on the six whose size
+# equals a training size; T200; sigma 0.1 and 0.2; 30 scenarios; 5 runs).  Every network as N (trained without
+# disturbances), FT (fine-tuned with them from N) and SC (trained with them from scratch), at the entropy level chosen
+# for N (rq2x.yaml).  U, MWKR, LR and AZ come from RQ5.
+#
+#   python run_pipeline.py --steps disturbed_x,rq5x    # the networks for disturbances, then these runs and analysis
+inherits: ../base.yaml
+experiment: rq5x
+description: Best fixed distribution, fast and small networks under processing-time disturbances (extension of RQ5)
+instances: rq5
+budgets:
+  - {time: 200}
+stochastic:
+  sigmas: [0.1, 0.2]
+  scenarios: 30
+configurations:
+  - {name: FIFO, entropy: tuned}
+  - {name: LR, label: FastLR,     model: flr_15x15,                             entropy: tuned, level_key: FastLR}
+  - {name: LR, label: FastLR-FT,  model: "flr_15x15_s{sigma}",                  entropy: tuned, level_key: FastLR}
+  - {name: LR, label: FastLR-SC,  model: "../scratch/models/flr_15x15_s{sigma}", entropy: tuned, level_key: FastLR}
+  - {name: LR, label: SmallLR,    model: slr_15x15,                             entropy: tuned, level_key: SmallLR}
+  - {name: LR, label: SmallLR-FT, model: "slr_15x15_s{sigma}",                  entropy: tuned, level_key: SmallLR}
+  - {name: LR, label: SmallLR-SC, model: "../scratch/models/slr_15x15_s{sigma}", entropy: tuned, level_key: SmallLR}
+  - {name: AZ, label: FastAZ,     model: "faz_{size}",                     entropy: tuned, level_key: FastAZ,
+     instances: rq5_az}
+  - {name: AZ, label: FastAZ-FT,  model: "faz_{size}_s{sigma}",            entropy: tuned, level_key: FastAZ,
+     instances: rq5_az}
+  - {name: AZ, label: FastAZ-SC,  model: "../scratch/models/faz_{size}_s{sigma}", entropy: tuned, level_key: FastAZ,
+     instances: rq5_az}
+  - {name: AZ, label: SmallAZ,    model: "saz_{size}",                     entropy: tuned, level_key: SmallAZ,
+     instances: rq5_az}
+  - {name: AZ, label: SmallAZ-FT, model: "saz_{size}_s{sigma}",            entropy: tuned, level_key: SmallAZ,
+     instances: rq5_az}
+  - {name: AZ, label: SmallAZ-SC, model: "../scratch/models/saz_{size}_s{sigma}", entropy: tuned, level_key: SmallAZ,
+     instances: rq5_az}

@@ -104,6 +104,9 @@ class TrainConfig:
     fit_threads: int | str = "auto"          # PyTorch threads while fitting: auto = one per physical core
     reference_models: str | None = None       # networks for disturbances: where the nominal networks are
     inference_backend: str = "numpy"
+    # self-labelling: family of the network whose greedy schedules this network copies first (``copies`` under
+    # 'models', e.g. slr for the small AZ networks); None = the teacher of its kind (training.self_label.teacher)
+    teacher_family: Optional[str] = None
 
     def network_hparams(self) -> dict:
         hp = dict(self.hparams)

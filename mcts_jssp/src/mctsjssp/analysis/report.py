@@ -12,7 +12,7 @@ import pandas as pd
 
 from .metrics import load_frame
 from .plots import make_figures
-from .rq import analyse
+from .rq import analyse, select_rows
 
 
 def write_report(run_dir: str | Path, experiment: str, alpha: float = 0.05, zero_method: str = "zsplit",
@@ -27,6 +27,11 @@ def write_report(run_dir: str | Path, experiment: str, alpha: float = 0.05, zero
         more = load_frame(other)
         log(f"  with {len(more)} runs of {Path(other).name}")
         frame = pd.concat([frame, more], ignore_index=True)
+    if extra_dirs:
+        before = len(frame)
+        frame = select_rows(frame, experiment)              # e.g. rq2x: of RQ3 only the runs of AZ at its level
+        if len(frame) != before:
+            log(f"  {len(frame)} of the {before} runs analysed together")
     tables = analyse(frame, experiment, alpha, zero_method, run_dir, entropy_levels=entropy_levels,
                      temperatures=temperatures)
     from .anytime import anytime_summary, anytime_table

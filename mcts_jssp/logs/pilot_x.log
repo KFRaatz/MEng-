@@ -1,0 +1,320 @@
+settings: study.yaml   workers: 24   steps: pilot_x
+
+=== pilot_x =====================================================
+
+>>> python -m mctsjssp pilot --config configs/pilot_extension.yaml --set seed=3 --set runs=5 --set search.c=1.0 --set search.skip_forced=true --set "entropy.levels=[0.0, 0.25, 0.5, 0.75]" --set time_budget.profile=mean --set time_budget.repeats=3 --set stochastic.scenarios=30 --set training.batch_size=256 --set training.weight_decay=0.0005 --set training.validation_instances=100 --set analysis.alpha=0.05 --set analysis.zero_method=zsplit --set training.method=self_label --set "training.self_label={augment: true, epochs: 4, init: curriculum, instances: 64, iterations: 50, learning_rate: 0.001,
+  min_iterations: 20, patience: 10, samples: 32, select: mean, teacher: {fast_az: flr,
+    ffnn: lr}, temperature: 1.0, window: 3}" --set training.verbose=2 --set training.max_hours=null --set pilot.workers=24 --set pilot.available_hours=40.0
+Pilot study: time per iteration of every configuration
+  AZ    az    6x6  static     sampled     1.454 ms per iteration at the first decision
+  AZ    az   10x10 static     sampled     4.811 ms per iteration at the first decision
+  AZ    az   15x15 static     sampled    11.457 ms per iteration at the first decision
+  AZ    faz   6x6  static     sampled     0.757 ms per iteration at the first decision
+  AZ    faz   6x6  stochastic sampled     0.757 ms per iteration at the first decision
+  AZ    faz  10x10 static     sampled     2.637 ms per iteration at the first decision
+  AZ    faz  10x10 stochastic sampled     2.638 ms per iteration at the first decision
+  AZ    faz  15x15 static     sampled     7.078 ms per iteration at the first decision
+  AZ    faz  15x15 stochastic sampled     7.098 ms per iteration at the first decision
+  AZ    saz   6x6  static     sampled     0.678 ms per iteration at the first decision
+  AZ    saz   6x6  stochastic sampled     0.709 ms per iteration at the first decision
+  AZ    saz  10x10 static     sampled     1.973 ms per iteration at the first decision
+  AZ    saz  10x10 stochastic sampled     2.036 ms per iteration at the first decision
+  AZ    saz  15x15 static     sampled     4.570 ms per iteration at the first decision
+  AZ    saz  15x15 stochastic sampled     4.671 ms per iteration at the first decision
+  FIFO  -     6x6  stochastic sampled     0.116 ms per iteration at the first decision
+  FIFO  -    10x5  stochastic sampled     0.188 ms per iteration at the first decision
+  FIFO  -    10x10 stochastic sampled     0.351 ms per iteration at the first decision
+  FIFO  -    15x5  stochastic sampled     0.313 ms per iteration at the first decision
+  FIFO  -    15x10 stochastic sampled     0.601 ms per iteration at the first decision
+  FIFO  -    15x15 stochastic sampled     0.887 ms per iteration at the first decision
+  FIFO  -    20x5  stochastic sampled     0.470 ms per iteration at the first decision
+  FIFO  -    20x10 stochastic sampled     0.915 ms per iteration at the first decision
+  FIFO  -    20x15 stochastic sampled     1.390 ms per iteration at the first decision
+  FIFO  -    20x20 stochastic sampled     1.857 ms per iteration at the first decision
+  FIFO  -    30x10 stochastic sampled     1.745 ms per iteration at the first decision
+  FIFO  -    50x10 stochastic sampled     3.952 ms per iteration at the first decision
+  LR    flr   6x6  static     sampled     0.634 ms per iteration at the first decision
+  LR    flr   6x6  stochastic sampled     0.644 ms per iteration at the first decision
+  LR    flr  10x5  static     sampled     1.161 ms per iteration at the first decision
+  LR    flr  10x5  stochastic sampled     1.168 ms per iteration at the first decision
+  LR    flr  10x10 static     sampled     2.276 ms per iteration at the first decision
+  LR    flr  10x10 stochastic sampled     2.291 ms per iteration at the first decision
+  LR    flr  15x5  static     sampled     2.140 ms per iteration at the first decision
+  LR    flr  15x5  stochastic sampled     2.137 ms per iteration at the first decision
+  LR    flr  15x10 static     sampled     4.152 ms per iteration at the first decision
+  LR    flr  15x10 stochastic sampled     4.150 ms per iteration at the first decision
+  LR    flr  15x15 static     sampled     6.160 ms per iteration at the first decision
+  LR    flr  15x15 stochastic sampled     6.151 ms per iteration at the first decision
+  LR    flr  20x5  static     sampled     3.644 ms per iteration at the first decision
+  LR    flr  20x5  stochastic sampled     3.694 ms per iteration at the first decision
+  LR    flr  20x10 static     sampled     7.245 ms per iteration at the first decision
+  LR    flr  20x10 stochastic sampled     7.251 ms per iteration at the first decision
+  LR    flr  20x15 static     sampled    10.599 ms per iteration at the first decision
+  LR    flr  20x15 stochastic sampled    10.535 ms per iteration at the first decision
+  LR    flr  20x20 static     sampled    14.312 ms per iteration at the first decision
+  LR    flr  20x20 stochastic sampled    14.076 ms per iteration at the first decision
+  LR    flr  30x10 static     sampled    13.603 ms per iteration at the first decision
+  LR    flr  30x10 stochastic sampled    13.559 ms per iteration at the first decision
+  LR    flr  50x10 static     sampled    38.057 ms per iteration at the first decision
+  LR    flr  50x10 stochastic sampled    38.569 ms per iteration at the first decision
+  LR    slr   6x6  static     sampled     2.345 ms per iteration at the first decision
+  LR    slr   6x6  stochastic sampled     2.323 ms per iteration at the first decision
+  LR    slr  10x5  static     sampled     3.429 ms per iteration at the first decision
+  LR    slr  10x5  stochastic sampled     3.482 ms per iteration at the first decision
+  LR    slr  10x10 static     sampled     6.808 ms per iteration at the first decision
+  LR    slr  10x10 stochastic sampled     6.877 ms per iteration at the first decision
+  LR    slr  15x5  static     sampled     5.131 ms per iteration at the first decision
+  LR    slr  15x5  stochastic sampled     5.207 ms per iteration at the first decision
+  LR    slr  15x10 static     sampled    10.274 ms per iteration at the first decision
+  LR    slr  15x10 stochastic sampled    10.344 ms per iteration at the first decision
+  LR    slr  15x15 static     sampled    15.567 ms per iteration at the first decision
+  LR    slr  15x15 stochastic sampled    15.620 ms per iteration at the first decision
+  LR    slr  20x5  static     sampled     6.995 ms per iteration at the first decision
+  LR    slr  20x5  stochastic sampled     7.100 ms per iteration at the first decision
+  LR    slr  20x10 static     sampled    14.098 ms per iteration at the first decision
+  LR    slr  20x10 stochastic sampled    14.277 ms per iteration at the first decision
+  LR    slr  20x15 static     sampled    21.747 ms per iteration at the first decision
+  LR    slr  20x15 stochastic sampled    21.879 ms per iteration at the first decision
+  LR    slr  20x20 static     sampled    29.556 ms per iteration at the first decision
+  LR    slr  20x20 stochastic sampled    29.628 ms per iteration at the first decision
+  LR    slr  30x10 static     sampled    21.928 ms per iteration at the first decision
+  LR    slr  30x10 stochastic sampled    21.965 ms per iteration at the first decision
+  LR    slr  50x10 static     sampled    38.854 ms per iteration at the first decision
+  LR    slr  50x10 stochastic sampled    38.761 ms per iteration at the first decision
+  U     -     6x6  static     sampled     0.024 ms per iteration at the first decision
+  U     -     6x6  stochastic sampled     0.051 ms per iteration at the first decision
+  U     -    10x5  static     sampled     0.039 ms per iteration at the first decision
+  U     -    10x5  stochastic sampled     0.074 ms per iteration at the first decision
+  U     -    10x10 static     sampled     0.068 ms per iteration at the first decision
+  U     -    10x10 stochastic sampled     0.123 ms per iteration at the first decision
+  U     -    15x5  static     sampled     0.057 ms per iteration at the first decision
+  U     -    15x5  stochastic sampled     0.103 ms per iteration at the first decision
+  U     -    15x10 static     sampled     0.099 ms per iteration at the first decision
+  U     -    15x10 stochastic sampled     0.176 ms per iteration at the first decision
+  U     -    15x15 static     sampled     0.139 ms per iteration at the first decision
+  U     -    15x15 stochastic sampled     0.245 ms per iteration at the first decision
+  U     -    20x5  static     sampled     0.083 ms per iteration at the first decision
+  U     -    20x5  stochastic sampled     0.138 ms per iteration at the first decision
+  U     -    20x10 static     sampled     0.136 ms per iteration at the first decision
+  U     -    20x10 stochastic sampled     0.232 ms per iteration at the first decision
+  U     -    20x15 static     sampled     0.194 ms per iteration at the first decision
+  U     -    20x15 stochastic sampled     0.339 ms per iteration at the first decision
+  U     -    20x20 static     sampled     0.255 ms per iteration at the first decision
+  U     -    20x20 stochastic sampled     0.465 ms per iteration at the first decision
+  U     -    30x10 static     sampled     0.220 ms per iteration at the first decision
+  U     -    30x10 stochastic sampled     0.370 ms per iteration at the first decision
+  U     -    50x10 static     sampled     0.471 ms per iteration at the first decision
+  U     -    50x10 stochastic sampled     0.734 ms per iteration at the first decision
+time of one iteration at the first decision, at the levels of the experiments
+  ft06   U            0.024 ms per iteration at the first decision
+  ft06   MWKR         0.080 ms per iteration at the first decision
+  ft06   MOR          0.079 ms per iteration at the first decision
+  ft06   SPT          0.076 ms per iteration at the first decision
+  ft06   FIFO         0.082 ms per iteration at the first decision
+  ft06   GR           3.556 ms per iteration at the first decision
+  ft06   AZ           1.390 ms per iteration at the first decision
+  ft06   FastGR       0.574 ms per iteration at the first decision
+  ft06   FastAZ       0.689 ms per iteration at the first decision
+  ft06   SmallGR      2.180 ms per iteration at the first decision
+  ft06   SmallAZ      0.678 ms per iteration at the first decision
+  la01   U            0.036 ms per iteration at the first decision
+  la01   MWKR         0.142 ms per iteration at the first decision
+  la01   MOR          0.139 ms per iteration at the first decision
+  la01   SPT          0.138 ms per iteration at the first decision
+  la01   FIFO         0.146 ms per iteration at the first decision
+  la01   GR           5.120 ms per iteration at the first decision
+  la01   FastGR       1.037 ms per iteration at the first decision
+  la01   SmallGR      3.237 ms per iteration at the first decision
+  ft10   U            0.066 ms per iteration at the first decision
+  ft10   MWKR         0.287 ms per iteration at the first decision
+  ft10   MOR          0.277 ms per iteration at the first decision
+  ft10   SPT          0.250 ms per iteration at the first decision
+  ft10   FIFO         0.289 ms per iteration at the first decision
+  ft10   GR          11.684 ms per iteration at the first decision
+  ft10   AZ           4.780 ms per iteration at the first decision
+  ft10   FastGR       2.137 ms per iteration at the first decision
+  ft10   FastAZ       2.509 ms per iteration at the first decision
+  ft10   SmallGR      6.636 ms per iteration at the first decision
+  ft10   SmallAZ      1.972 ms per iteration at the first decision
+  la36   U            0.137 ms per iteration at the first decision
+  la36   MWKR         0.757 ms per iteration at the first decision
+  la36   MOR          0.720 ms per iteration at the first decision
+  la36   SPT          0.672 ms per iteration at the first decision
+  la36   FIFO         0.738 ms per iteration at the first decision
+  la36   GR          28.894 ms per iteration at the first decision
+  la36   AZ          11.696 ms per iteration at the first decision
+  la36   FastGR       5.921 ms per iteration at the first decision
+  la36   FastAZ       6.799 ms per iteration at the first decision
+  la36   SmallGR     15.385 ms per iteration at the first decision
+  la36   SmallAZ      4.572 ms per iteration at the first decision
+  la31   U            0.218 ms per iteration at the first decision
+  la31   MWKR         1.508 ms per iteration at the first decision
+  la31   MOR          1.415 ms per iteration at the first decision
+  la31   SPT          1.309 ms per iteration at the first decision
+  la31   FIFO         1.483 ms per iteration at the first decision
+  la31   GR          36.983 ms per iteration at the first decision
+  la31   FastGR      12.767 ms per iteration at the first decision
+  la31   SmallGR     21.546 ms per iteration at the first decision
+  yn1    U            0.254 ms per iteration at the first decision
+  yn1    MWKR         1.581 ms per iteration at the first decision
+  yn1    MOR          1.489 ms per iteration at the first decision
+  yn1    SPT          1.365 ms per iteration at the first decision
+  yn1    FIFO         1.550 ms per iteration at the first decision
+  yn1    GR          57.040 ms per iteration at the first decision
+  yn1    FastGR      13.017 ms per iteration at the first decision
+  yn1    SmallGR     28.962 ms per iteration at the first decision
+  swv11  U            0.473 ms per iteration at the first decision
+  swv11  MWKR         3.710 ms per iteration at the first decision
+  swv11  MOR          3.465 ms per iteration at the first decision
+  swv11  SPT          3.029 ms per iteration at the first decision
+  swv11  FIFO         3.523 ms per iteration at the first decision
+  swv11  GR          64.511 ms per iteration at the first decision
+  swv11  FastGR      34.129 ms per iteration at the first decision
+  swv11  SmallGR     38.000 ms per iteration at the first decision
+the same, every distribution sampled at level 0.5 (as in the first pilot study)
+  ft06   U            0.024 ms per iteration at the first decision
+  ft06   MWKR         0.082 ms per iteration at the first decision
+  ft06   MOR          0.082 ms per iteration at the first decision
+  ft06   SPT          0.078 ms per iteration at the first decision
+  ft06   FIFO         0.085 ms per iteration at the first decision
+  ft06   GR           4.120 ms per iteration at the first decision
+  ft06   AZ           1.364 ms per iteration at the first decision
+  ft06   FastGR       0.584 ms per iteration at the first decision
+  ft06   FastAZ       0.690 ms per iteration at the first decision
+  ft06   SmallGR      2.130 ms per iteration at the first decision
+  ft06   SmallAZ      0.684 ms per iteration at the first decision
+  la01   U            0.038 ms per iteration at the first decision
+  la01   MWKR         0.142 ms per iteration at the first decision
+  la01   MOR          0.140 ms per iteration at the first decision
+  la01   SPT          0.140 ms per iteration at the first decision
+  la01   FIFO         0.148 ms per iteration at the first decision
+  la01   GR           5.870 ms per iteration at the first decision
+  la01   FastGR       1.042 ms per iteration at the first decision
+  la01   SmallGR      3.200 ms per iteration at the first decision
+  ft10   U            0.067 ms per iteration at the first decision
+  ft10   MWKR         0.286 ms per iteration at the first decision
+  ft10   MOR          0.275 ms per iteration at the first decision
+  ft10   SPT          0.250 ms per iteration at the first decision
+  ft10   FIFO         0.288 ms per iteration at the first decision
+  ft10   GR          13.227 ms per iteration at the first decision
+  ft10   AZ           4.926 ms per iteration at the first decision
+  ft10   FastGR       2.150 ms per iteration at the first decision
+  ft10   FastAZ       2.518 ms per iteration at the first decision
+  ft10   SmallGR      6.622 ms per iteration at the first decision
+  ft10   SmallAZ      1.966 ms per iteration at the first decision
+  la36   U            0.136 ms per iteration at the first decision
+  la36   MWKR         0.755 ms per iteration at the first decision
+  la36   MOR          0.717 ms per iteration at the first decision
+  la36   SPT          0.674 ms per iteration at the first decision
+  la36   FIFO         0.737 ms per iteration at the first decision
+  la36   GR          32.624 ms per iteration at the first decision
+  la36   AZ          11.573 ms per iteration at the first decision
+  la36   FastGR       5.846 ms per iteration at the first decision
+  la36   FastAZ       6.863 ms per iteration at the first decision
+  la36   SmallGR     15.412 ms per iteration at the first decision
+  la36   SmallAZ      4.516 ms per iteration at the first decision
+  la31   U            0.216 ms per iteration at the first decision
+  la31   MWKR         1.504 ms per iteration at the first decision
+  la31   MOR          1.410 ms per iteration at the first decision
+  la31   SPT          1.304 ms per iteration at the first decision
+  la31   FIFO         1.477 ms per iteration at the first decision
+  la31   GR          42.182 ms per iteration at the first decision
+  la31   FastGR      12.785 ms per iteration at the first decision
+  la31   SmallGR     21.528 ms per iteration at the first decision
+  yn1    U            0.254 ms per iteration at the first decision
+  yn1    MWKR         1.580 ms per iteration at the first decision
+  yn1    MOR          1.494 ms per iteration at the first decision
+  yn1    SPT          1.364 ms per iteration at the first decision
+  yn1    FIFO         1.557 ms per iteration at the first decision
+  yn1    GR          64.022 ms per iteration at the first decision
+  yn1    FastGR      12.977 ms per iteration at the first decision
+  yn1    SmallGR     28.863 ms per iteration at the first decision
+  swv11  U            0.472 ms per iteration at the first decision
+  swv11  MWKR         3.722 ms per iteration at the first decision
+  swv11  MOR          3.465 ms per iteration at the first decision
+  swv11  SPT          3.017 ms per iteration at the first decision
+  swv11  FIFO         3.512 ms per iteration at the first decision
+  swv11  GR          73.817 ms per iteration at the first decision
+  swv11  FastGR      32.282 ms per iteration at the first decision
+  swv11  SmallGR     37.941 ms per iteration at the first decision
+  [slr_6x6] one iteration 7.1 s (sample 5.3, fit 0.1, validate 0.4); teacher 0.0 s -> about 2.4 to 5.9 min
+  [slr_10x10] one iteration 8.0 s (sample 5.9, fit 0.4, validate 0.5); teacher 0.0 s -> about 2.7 to 6.6 min
+  [slr_15x15] one iteration 10.2 s (sample 6.8, fit 1.4, validate 0.8); teacher 0.0 s -> about 3.4 to 8.5 min
+  [saz_6x6] one iteration 1.9 s (sample 0.2, fit 0.3, validate 0.1); teacher 6.7 s -> about 0.7 to 1.7 min
+  [saz_10x10] one iteration 2.7 s (sample 0.4, fit 1.0, validate 0.2); teacher 9.5 s -> about 1.1 to 2.5 min
+  [saz_15x15] one iteration 4.6 s (sample 0.6, fit 2.5, validate 0.3); teacher 16.5 s -> about 1.8 to 4.1 min
+  [flr_6x6_s010] one iteration 1.6 s (sample 0.2, fit 0.0, validate 0.3); teacher 0.0 s -> about 0.6 to 1.4 min
+  [flr_10x10_s010] one iteration 2.0 s (sample 0.4, fit 0.1, validate 0.4); teacher 0.0 s -> about 0.8 to 1.8 min
+  [flr_15x15_s010] one iteration 2.9 s (sample 0.9, fit 0.2, validate 0.6); teacher 0.0 s -> about 1.1 to 2.5 min
+  [faz_6x6_s010] one iteration 1.9 s (sample 0.2, fit 0.3, validate 0.2); teacher 1.6 s -> about 0.7 to 1.7 min
+  [faz_10x10_s010] one iteration 2.8 s (sample 0.5, fit 0.9, validate 0.3); teacher 4.5 s -> about 1.1 to 2.5 min
+  [faz_15x15_s010] one iteration 4.8 s (sample 0.9, fit 2.1, validate 0.6); teacher 11.2 s -> about 1.9 to 4.3 min
+  [slr_6x6_s010] one iteration 2.3 s (sample 0.5, fit 0.1, validate 0.5); teacher 0.0 s -> about 0.8 to 2.0 min
+  [slr_10x10_s010] one iteration 3.3 s (sample 1.1, fit 0.3, validate 0.7); teacher 0.0 s -> about 1.2 to 2.9 min
+  [slr_15x15_s010] one iteration 5.3 s (sample 2.0, fit 1.1, validate 1.0); teacher 0.0 s -> about 1.9 to 4.5 min
+  [saz_6x6_s010] one iteration 1.9 s (sample 0.2, fit 0.3, validate 0.2); teacher 1.8 s -> about 0.8 to 1.7 min
+  [saz_10x10_s010] one iteration 2.8 s (sample 0.4, fit 1.0, validate 0.3); teacher 4.6 s -> about 1.1 to 2.5 min
+  [saz_15x15_s010] one iteration 4.8 s (sample 0.7, fit 2.5, validate 0.4); teacher 11.5 s -> about 1.9 to 4.3 min
+
+Core hours of the design, by experiment and configuration
+experiment configuration       variant network levels  runs  core_hours
+      rq2x            LR        FastLR     flr    0.5  2460       76.83
+      rq2x            LR       SmallLR     slr    0.5  2460       105.3
+      rq2x            AZ AZ[az_{size}]      az   0.75   480       4.195
+      rq2x            AZ        FastAZ     faz    0.5   720       3.393
+      rq2x            AZ       SmallAZ     saz    0.5   720       2.384
+      rq5x          FIFO          FIFO       -   0.25   180      0.4461
+      rq5x            LR        FastLR     flr    0.5   180      0.4461
+      rq5x            LR     FastLR-FT     flr    0.5   180      0.4461
+      rq5x            LR     FastLR-SC     flr    0.5   180      0.4461
+      rq5x            LR       SmallLR     slr    0.5   180      0.4461
+      rq5x            LR    SmallLR-FT     slr    0.5   180      0.4461
+      rq5x            LR    SmallLR-SC     slr    0.5   180      0.4461
+      rq5x            AZ        FastAZ     faz    0.5    60     0.04307
+      rq5x            AZ     FastAZ-FT     faz    0.5    60     0.04307
+      rq5x            AZ     FastAZ-SC     faz    0.5    60     0.04307
+      rq5x            AZ       SmallAZ     saz    0.5    60     0.04307
+      rq5x            AZ    SmallAZ-FT     saz    0.5    60     0.04307
+      rq5x            AZ    SmallAZ-SC     saz    0.5    60     0.04307
+
+Design and reductions (wall hours with 24 workers; 40 hours available)
+     design  total_core_hours  wall_hours  fits
+full design             195.4       8.143  True
+
+Time of one iteration at the first decision (ms), at the levels of the experiments (Table 4.3)
+instance  size       U    MWKR     MOR     SPT    FIFO    GR   AZ  FastGR  FastAZ  SmallGR  SmallAZ  MWKR/U  MOR/U  SPT/U  FIFO/U  GR/U  AZ/U  FastGR/U  FastAZ/U  SmallGR/U  SmallAZ/U
+    ft06   6x6 0.02408 0.07967 0.07939 0.07602 0.08183 3.556 1.39   0.574  0.6888     2.18   0.6775   3.308  3.296  3.156   3.398 147.6  57.7     23.83      28.6       90.5      28.13
+    la01  10x5 0.03625  0.1416  0.1386  0.1383  0.1464  5.12  NaN   1.037     NaN    3.237      NaN   3.906  3.823  3.816   4.038 141.2   NaN     28.61       NaN      89.31        NaN
+    ft10 10x10 0.06619  0.2869  0.2766  0.2501  0.2886 11.68 4.78   2.137   2.509    6.636    1.972   4.334  4.178  3.778    4.36 176.5 72.22     32.29      37.9      100.2      29.79
+    la36 15x15  0.1372  0.7566  0.7203  0.6724   0.738 28.89 11.7   5.921   6.799    15.39    4.572   5.515  5.251  4.901    5.38 210.6 85.26     43.16     49.56      112.2      33.33
+    la31 30x10  0.2178   1.508   1.415   1.309   1.483 36.98  NaN   12.77     NaN    21.55      NaN   6.926  6.497  6.009   6.811 169.8   NaN     58.63       NaN      98.94        NaN
+     yn1 20x20  0.2538   1.581   1.489   1.365    1.55 57.04  NaN   13.02     NaN    28.96      NaN   6.229  5.869   5.38   6.109 224.8   NaN      51.3       NaN      114.1        NaN
+   swv11 50x10  0.4733    3.71   3.465   3.029   3.523 64.51  NaN   34.13     NaN       38      NaN   7.838   7.32    6.4   7.444 136.3   NaN      72.1       NaN      80.28        NaN
+
+Self-labelling: one iteration with 24 workers and the estimated minutes of the whole training
+         model teacher  seconds_teacher  seconds_per_iteration  minutes_20_iterations  minutes_50_iterations
+       slr_6x6    None                0                  7.053                  2.352                  5.878
+     slr_10x10    None                0                  7.966                  2.665                  6.648
+     slr_15x15    None                0                  10.22                  3.421                   8.53
+       saz_6x6     slr            6.678                  1.881                 0.7414                  1.682
+     saz_10x10     slr            9.493                  2.748                  1.079                  2.452
+     saz_15x15     slr            16.48                  4.637                  1.828                  4.146
+  flr_6x6_s010    None                0                  1.613                 0.6231                   1.43
+flr_10x10_s010    None                0                  2.039                  0.772                  1.791
+flr_15x15_s010    None                0                  2.909                   1.07                  2.524
+  faz_6x6_s010     flr            1.591                  1.895                  0.744                  1.691
+faz_10x10_s010     flr            4.497                  2.848                  1.117                  2.542
+faz_15x15_s010     flr            11.18                  4.835                  1.898                  4.315
+  slr_6x6_s010    None                0                  2.294                 0.8494                  1.997
+slr_10x10_s010    None                0                  3.305                    1.2                  2.852
+slr_15x15_s010    None                0                  5.271                  1.865                    4.5
+  saz_6x6_s010     slr            1.798                  1.918                 0.7556                  1.714
+saz_10x10_s010     slr            4.646                  2.829                  1.113                  2.527
+saz_15x15_s010     slr            11.51                  4.799                  1.888                  4.288
+
+Training (46 of 46 networks estimated): about 1.0 to 2.3 hours (20 to 50 iterations each)
+
+Tables written to /home/sagemaker-user/MEng-/mcts_jssp/results/pilot_x
+    (7.2 min)
+
+Done in 0.12 h.  Results: results/, analyses: results/<experiment>/analysis/, comparisons: results/compare/ and results/visited_states/

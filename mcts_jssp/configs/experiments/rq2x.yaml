@@ -1,0 +1,45 @@
+# Extension of RQ2 (and RQ7): every learned rollout distribution against the fixed ones, in the design of RQ2.
+#
+#   * fast GR (flr_15x15) and small GR (slr_15x15) are used like GR: the network trained on 15 x 15 on all 82
+#     instances;
+#   * AZ, fast AZ (faz) and small AZ (saz) exist for their training size only, so they run on the 24 instances whose
+#     size equals a training size (6 x 6, 10 x 10, 15 x 15), each with the network of that size.  AZ runs only the
+#     budgets that RQ3 did not: its I100 and T200 runs at the same level, with the same keys and seeds, come from
+#     RQ3 (the analysis takes them from there);
+#   * every network at the entropy level chosen for it on the validation instances (entropy.selection below; the
+#     levels of the other distributions are kept), each stored under its own key.
+#
+# U, MWKR and GR come from RQ2 and MOR, SPT and FIFO from the rules extension (the same instances, budgets, runs and
+# seeds).  The analysis (rq.analyse_rq2x) compares every learned distribution with the best fixed distribution on
+# the validation instances (named before the test runs) and with U, including the time per decision each needs to
+# reach the gap that they reach with 200 iterations; RQ7 compares the small and the fast networks with the deep
+# network of their family.
+#
+#   python run_pipeline.py --steps rq2x     # levels of the new networks, then these runs, then the analysis
+inherits: ../base.yaml
+experiment: rq2x
+description: Every learned rollout distribution against the fixed ones (extension of RQ2; RQ7)
+instances: all
+budgets:
+  - {iterations: 25}
+  - {iterations: 50}
+  - {iterations: 100}
+  - {iterations: 200}
+  - {time: 50}
+  - {time: 200}
+configurations:
+  - {name: LR, label: FastLR,  model: flr_15x15, entropy: tuned, level_key: FastLR}
+  - {name: LR, label: SmallLR, model: slr_15x15, entropy: tuned, level_key: SmallLR}
+  - {name: AZ, model: "az_{size}", entropy: tuned, instances: rq3,
+     budgets: [{iterations: 25}, {iterations: 50}, {iterations: 200}, {time: 50}]}
+  - {name: AZ, label: FastAZ,  model: "faz_{size}", entropy: tuned, level_key: FastAZ,  instances: rq3}
+  - {name: AZ, label: SmallAZ, model: "saz_{size}", entropy: tuned, level_key: SmallAZ, instances: rq3}
+entropy:
+  selection:                  # the procedure of MWKR, LR and AZ (base.yaml, Table 3.3), for the new networks only
+    configurations:
+      - {name: LR, model: flr_15x15, level_key: FastLR}
+      - {name: AZ, model: faz_15x15, level_key: FastAZ}
+      - {name: LR, model: slr_15x15, level_key: SmallLR}
+      - {name: AZ, model: saz_15x15, level_key: SmallAZ}
+recording:
+  rollout_sequences: 0.01     # as RQ2: 1 % of the rollouts, for the visited states

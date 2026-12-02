@@ -12,6 +12,11 @@ pipeline:
   - select_entropy
   - disturbed
   - run
+  - pilot_x
+  - train_x
+  - disturbed_x
+  - rq2x
+  - rq5x
   - fixed_states
   - analyse
   - compare

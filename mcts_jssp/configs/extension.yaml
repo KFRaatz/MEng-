@@ -1,0 +1,52 @@
+# Extension of the study (December 2026): the networks that base.yaml does not list.
+#
+#   * small deep networks (RQ7): the GIN of LR and the fully connected policy of AZ with one hidden layer of 16
+#     units (slr_*, saz_*), trained by the same self-labelling as LR and AZ; the small GIN grows through the sizes
+#     like LR, the small AZ network first copies the greedy schedules of the small GIN of its size (copies: slr),
+#     as AZ copies LR;
+#   * networks for disturbed processing times (RQ5) of fast GR (flr), fast AZ (faz), small GR (slr) and small AZ
+#     (saz): fine-tuned from the nominal network (artifacts/models) and trained from scratch (artifacts/scratch),
+#     exactly as for LR and AZ (run_pipeline.py --steps disturbed_x).
+#
+# The networks of base.yaml are not repeated and not trained again.  This file is used only by the training
+# commands and the pilot of the extension: base.yaml itself stays unchanged, so the identifiers (and result folders)
+# of the experiments that have already run do not change.
+inherits: base.yaml
+
+models:
+  # ------------------------------------------------------------------ small deep networks (RQ7)
+  slr_6x6:   {kind: gin,  n: 6,  m: 6,  hparams: &small_gin {hidden: 16, gin_layers: 1, mlp_hidden_layers: 1,
+                                                           head_hidden: 16, head_hidden_layers: 1}}
+  slr_10x10: {kind: gin,  n: 10, m: 10, hparams: *small_gin}
+  slr_15x15: {kind: gin,  n: 15, m: 15, hparams: *small_gin}
+  saz_6x6:   {kind: ffnn, n: 6,  m: 6,  hparams: &small_ffnn {hidden: 16, hidden_layers: 1}, copies: slr}
+  saz_10x10: {kind: ffnn, n: 10, m: 10, hparams: *small_ffnn, copies: slr}
+  saz_15x15: {kind: ffnn, n: 15, m: 15, hparams: *small_ffnn, copies: slr}
+
+  # ------------------------------------------------------------------ networks for disturbances (RQ5)
+  # The same names serve the fine-tuned networks (artifacts/models: GR-type 15 x 15 only, AZ-type every size) and the
+  # networks trained from scratch (artifacts/scratch: every size, the GR-type ones grow through the sizes).
+  flr_6x6_s010:   {kind: fast_lr, n: 6,  m: 6,  sigma: 0.1}
+  flr_10x10_s010: {kind: fast_lr, n: 10, m: 10, sigma: 0.1}
+  flr_15x15_s010: {kind: fast_lr, n: 15, m: 15, sigma: 0.1}
+  flr_6x6_s020:   {kind: fast_lr, n: 6,  m: 6,  sigma: 0.2}
+  flr_10x10_s020: {kind: fast_lr, n: 10, m: 10, sigma: 0.2}
+  flr_15x15_s020: {kind: fast_lr, n: 15, m: 15, sigma: 0.2}
+  faz_6x6_s010:   {kind: fast_az, n: 6,  m: 6,  sigma: 0.1}
+  faz_10x10_s010: {kind: fast_az, n: 10, m: 10, sigma: 0.1}
+  faz_15x15_s010: {kind: fast_az, n: 15, m: 15, sigma: 0.1}
+  faz_6x6_s020:   {kind: fast_az, n: 6,  m: 6,  sigma: 0.2}
+  faz_10x10_s020: {kind: fast_az, n: 10, m: 10, sigma: 0.2}
+  faz_15x15_s020: {kind: fast_az, n: 15, m: 15, sigma: 0.2}
+  slr_6x6_s010:   {kind: gin,  n: 6,  m: 6,  sigma: 0.1, hparams: *small_gin}
+  slr_10x10_s010: {kind: gin,  n: 10, m: 10, sigma: 0.1, hparams: *small_gin}
+  slr_15x15_s010: {kind: gin,  n: 15, m: 15, sigma: 0.1, hparams: *small_gin}
+  slr_6x6_s020:   {kind: gin,  n: 6,  m: 6,  sigma: 0.2, hparams: *small_gin}
+  slr_10x10_s020: {kind: gin,  n: 10, m: 10, sigma: 0.2, hparams: *small_gin}
+  slr_15x15_s020: {kind: gin,  n: 15, m: 15, sigma: 0.2, hparams: *small_gin}
+  saz_6x6_s010:   {kind: ffnn, n: 6,  m: 6,  sigma: 0.1, hparams: *small_ffnn, copies: slr}
+  saz_10x10_s010: {kind: ffnn, n: 10, m: 10, sigma: 0.1, hparams: *small_ffnn, copies: slr}
+  saz_15x15_s010: {kind: ffnn, n: 15, m: 15, sigma: 0.1, hparams: *small_ffnn, copies: slr}
+  saz_6x6_s020:   {kind: ffnn, n: 6,  m: 6,  sigma: 0.2, hparams: *small_ffnn, copies: slr}
+  saz_10x10_s020: {kind: ffnn, n: 10, m: 10, sigma: 0.2, hparams: *small_ffnn, copies: slr}
+  saz_15x15_s020: {kind: ffnn, n: 15, m: 15, sigma: 0.2, hparams: *small_ffnn, copies: slr}

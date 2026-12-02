@@ -1,0 +1,55 @@
+# Pilot study of the extension (December 2026), as in Section 3.6.3: before anything is trained or run it measures
+#
+#   * the time per iteration of every configuration of rq2x and rq5x (each network on its own: GR, fast GR and
+#     small GR are timed separately, at the entropy levels chosen for them where known) and the core hours of both
+#     designs (results/pilot_x/design.csv, by_configuration.csv);
+#   * the time of one iteration at the first decision for all eleven distributions on the instances of Table 4.3,
+#     at the levels of the experiments (iteration_table.csv) and all sampled at level 0.5 as in the first pilot
+#     (iteration_table_sampled.csv);
+#   * one iteration of self-labelling of every kind of network still to be trained, with the workers of the study,
+#     and the estimated minutes of each training (self_labelling.csv, training_plan.csv).
+#
+#   python run_pipeline.py --steps pilot_x
+inherits: extension.yaml
+pilot:
+  out: pilot_x                      # results/pilot_x (the first pilot study stays in results/pilot)
+  designs: [experiments/rq2x.yaml, experiments/rq5x.yaml]
+  iterations: 30                    # iterations timed at each depth
+  depths: [0.0, 0.25, 0.5, 0.75]
+  repeats: 3
+  available_hours: 40               # hours of the machine available for the extension
+  workers: 24                       # set by run_pipeline.py to pipeline.workers
+  reductions: false                 # no reduced designs
+  fast_networks: false              # the fast networks are part of the designs
+  self_play_training: false         # the networks are trained by self-labelling (timed below)
+  table_instances: [ft06, la01, ft10, la36, la31, yn1, swv11]      # Table 4.3
+  table_configurations:
+    - {label: U,       name: U}
+    - {label: MWKR,    name: MWKR}
+    - {label: MOR,     name: MOR}
+    - {label: SPT,     name: SPT}
+    - {label: FIFO,    name: FIFO}
+    - {label: GR,      name: LR, model: lr_15x15,     level_key: LR}
+    - {label: AZ,      name: AZ, model: "az_{size}",  level_key: AZ}
+    - {label: FastGR,  name: LR, model: flr_15x15,    level_key: FastLR}
+    - {label: FastAZ,  name: AZ, model: "faz_{size}", level_key: FastAZ}
+    - {label: SmallGR, name: LR, model: slr_15x15,    level_key: SmallLR}
+    - {label: SmallAZ, name: AZ, model: "saz_{size}", level_key: SmallAZ}
+  training_models:                  # timed: one iteration each (a disturbance level stands for the other)
+    [slr_6x6, slr_10x10, slr_15x15, saz_6x6, saz_10x10, saz_15x15,
+     flr_6x6_s010, flr_10x10_s010, flr_15x15_s010, faz_6x6_s010, faz_10x10_s010, faz_15x15_s010,
+     slr_6x6_s010, slr_10x10_s010, slr_15x15_s010, saz_6x6_s010, saz_10x10_s010, saz_15x15_s010]
+  training_plan:                    # every network of the extension: nominal, fine-tuned, scratch/ = from scratch
+    [slr_6x6, slr_10x10, slr_15x15, saz_6x6, saz_10x10, saz_15x15,
+     flr_15x15_s010, slr_15x15_s010, faz_6x6_s010, faz_10x10_s010, faz_15x15_s010,
+     saz_6x6_s010, saz_10x10_s010, saz_15x15_s010,
+     flr_15x15_s020, slr_15x15_s020, faz_6x6_s020, faz_10x10_s020, faz_15x15_s020,
+     saz_6x6_s020, saz_10x10_s020, saz_15x15_s020,
+     scratch/flr_6x6_s010, scratch/flr_10x10_s010, scratch/flr_15x15_s010,
+     scratch/faz_6x6_s010, scratch/faz_10x10_s010, scratch/faz_15x15_s010,
+     scratch/slr_6x6_s010, scratch/slr_10x10_s010, scratch/slr_15x15_s010,
+     scratch/saz_6x6_s010, scratch/saz_10x10_s010, scratch/saz_15x15_s010,
+     scratch/flr_6x6_s020, scratch/flr_10x10_s020, scratch/flr_15x15_s020,
+     scratch/faz_6x6_s020, scratch/faz_10x10_s020, scratch/faz_15x15_s020,
+     scratch/slr_6x6_s020, scratch/slr_10x10_s020, scratch/slr_15x15_s020,
+     scratch/saz_6x6_s020, scratch/saz_10x10_s020, scratch/saz_15x15_s020]

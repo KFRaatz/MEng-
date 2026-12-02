@@ -19,6 +19,9 @@ import pandas as pd
 from ..training.disturbed import base_name
 
 ROWS = (("lr", "15x15"), ("az", "6x6"), ("az", "10x10"), ("az", "15x15"))
+# the extension (RQ5 with the fast and small networks): figures *_x.png
+ROWS_X = (("flr", "15x15"), ("slr", "15x15"), ("faz", "6x6"), ("faz", "10x10"), ("faz", "15x15"),
+          ("saz", "6x6"), ("saz", "10x10"), ("saz", "15x15"))
 COLOURS = {"FT": "#1aa874", "SC": "#7b5ea7"}
 U_COL, MWKR_COL, N_COL = "#2c78d6", "#ea6a35", "#555555"
 
@@ -70,7 +73,8 @@ def _style(ax):
     ax.tick_params(colors="#333333", length=2.5, labelsize=7.5)
 
 
-def plot(frame: pd.DataFrame, robustness: pd.DataFrame | None, out_dir: Path) -> list[Path]:
+def plot(frame: pd.DataFrame, robustness: pd.DataFrame | None, out_dir: Path, rows_spec=ROWS,
+         suffix: str = "") -> list[Path]:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -82,7 +86,9 @@ def plot(frame: pd.DataFrame, robustness: pd.DataFrame | None, out_dir: Path) ->
     paths = []
     if not sigmas:
         return paths
-    rows = [r for r in ROWS if ((frame["family"] == r[0].upper()) & (frame["size"] == r[1])).any()]
+    rows = [r for r in rows_spec if ((frame["family"] == r[0].upper()) & (frame["size"] == r[1])).any()]
+    if not rows:
+        return paths
     # ---------------------------------------------------------------- realised makespan over the iterations
     fig, axes = plt.subplots(len(rows), len(sigmas), figsize=(6.3, 2.0 * len(rows) + 0.5), dpi=200, squeeze=False)
     for i, (fam, size) in enumerate(rows):
@@ -122,7 +128,7 @@ def plot(frame: pd.DataFrame, robustness: pd.DataFrame | None, out_dir: Path) ->
     fig.legend(handles=handles, loc="upper center", ncol=6, frameon=False, fontsize=7, bbox_to_anchor=(0.5, 1.0),
                handlelength=1.8, columnspacing=0.8)
     fig.tight_layout(rect=(0, 0, 1, 0.965))
-    path = out_dir / "disturbed_over_time.png"
+    path = out_dir / f"disturbed_over_time{suffix}.png"
     fig.savefig(path, facecolor="white")
     plt.close(fig)
     paths.append(path)
@@ -151,7 +157,7 @@ def plot(frame: pd.DataFrame, robustness: pd.DataFrame | None, out_dir: Path) ->
     fig.legend(handles=handles, loc="upper center", ncol=len(handles), frameon=False, fontsize=7.5,
                bbox_to_anchor=(0.5, 1.0))
     fig.tight_layout(rect=(0, 0, 1, 0.965))
-    path = out_dir / "disturbed_distribution.png"
+    path = out_dir / f"disturbed_distribution{suffix}.png"
     fig.savefig(path, facecolor="white")
     plt.close(fig)
     paths.append(path)

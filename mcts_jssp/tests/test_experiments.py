@@ -226,7 +226,8 @@ def test_time_per_iteration_grows_with_the_remaining_operations(orlib):
 def test_run_seconds_for_iteration_and_time_budgets():
     from mctsjssp.experiments.design import Planned
 
-    coeff = {("U", (6, 6), False): (0.0, 1e-6), ("LR", (6, 6), False): (0.0, 1e-4)}
+    # timing keys: distribution, network family, instance size, disturbed, greedy (every network on its own)
+    coeff = {("U", None, (6, 6), False, False): (0.0, 1e-6), ("LR", "m", (6, 6), False, False): (0.0, 1e-4)}
     iter_run = Planned("ft06", "LR", "LR[m]", 0.5, "m", (6, 6), "iterations", 100, 0, None, 1.0)
     time_run = Planned("ft06", "LR", "LR[m]", 0.5, "m", (6, 6), "time", 200, 0, None, 1.0)
     u_time = Planned("ft06", "U", "U", 1.0, None, None, "time", 200, 0, None, 1.0)

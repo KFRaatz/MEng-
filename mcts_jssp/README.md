@@ -47,6 +47,8 @@ finished runs are skipped, so every step can be restarted.
 | Set temperatures, choose the entropy level | `python -m mctsjssp select-entropy --config configs/base.yaml` | 3.2.2, Table 3.5 |
 | Run an experiment (resumable) | `python -m mctsjssp run --config configs/experiments/rq1.yaml --workers 8` | 3.6.3, Table 3.6 |
 | Fast against large networks (optional) | `python -m mctsjssp run --config configs/experiments/fast.yaml --workers 8` | section 6 below |
+| Extension of RQ1-RQ2: MOR, SPT and FIFO as rollout distributions (pipeline step `rules`) | `python run_pipeline.py --steps rules` | 3.7.4 |
+| Extension (Dec 2026), see section 4b: pilot study, small deep networks, networks for disturbances, rq2x, rq5x | `python run_pipeline.py --steps pilot_x,train_x,disturbed_x,rq2x,rq5x` | 3.7, Chapter 4 |
 | Compare the distributions on fixed states | `python -m mctsjssp fixed-states --config configs/experiments/rq3.yaml` | 3.6.4 |
 | Tables, tests and figures | `python -m mctsjssp analyse --config configs/experiments/rq1.yaml` | 3.6.4 |
 
@@ -138,6 +140,26 @@ settings never mix with earlier results.
 Networks are listed under `models:` in `configs/base.yaml`: three sizes for LR and AZ, and the networks
 retrained with disturbances for RQ5 (`lr_15x15_s010`, `lr_15x15_s020`, `az_<size>_s010`, `az_<size>_s020`).
 
+## 4b. Extension (December 2026): every network in RQ2 and RQ5, small deep networks (RQ7)
+
+`configs/base.yaml` and the settings of `study.yaml` are unchanged, so the result folders of the experiments that
+have run keep their names (checked by `tests/test_extension.py`).  The new networks are listed in
+`configs/extension.yaml`, which inherits base.yaml and is used only to train them and by the pilot study.
+
+| Step | What it does | Output |
+|---|---|---|
+| `pilot_x` | pilot study of the extension (`configs/pilot_extension.yaml`): the time per iteration of every configuration of rq2x and rq5x, each network on its own (GR, fast GR and small GR are no longer timed as one) and at its chosen level, the core hours of both designs; the time of one iteration at the first decision for all eleven distributions on the instances of Table 4.3 (at the levels of the experiments, and all sampled at 0.5 as in the first pilot); one timed iteration of self-labelling of every kind of network still to be trained and the estimated hours of all 46 trainings | `results/pilot_x/` |
+| `train_x` | small GR (`slr_*`: GIN with 1 layer, MLP of 1 x 16, policy head 1 x 16; 929 policy parameters) through the sizes 6 x 6 -> 10 x 10 -> 15 x 15, then small AZ (`saz_*`: 1 hidden layer of 16), each first copying the small GIN of its size (`copies: slr`), as AZ copies GR | `artifacts/models/slr_*, saz_*`, `results/training/` |
+| `disturbed_x` | fast GR, fast AZ, small GR and small AZ for disturbances (sigma 0.1 and 0.2), fine-tuned from the nominal network (GR-type: 15 x 15; AZ-type: every size) and from scratch (every size), as for LR and AZ; then all of them under disturbances on the validation instances | `artifacts/models`, `artifacts/scratch/models`, `results/training/robustness_x.*`, `disturbed_*_x.png` |
+| `rq2x` | levels of fast GR, fast AZ, small GR and small AZ on the validation instances (keys `FastLR`, `FastAZ`, `SmallLR`, `SmallAZ`), then fast GR and small GR on all 82 instances and AZ, fast AZ and small AZ on the 24 instances of a training size, six budgets, 5 runs (AZ: I25, I50, I200, T50; its I100 and T200 runs come from RQ3), then the analysis with RQ2, the rules and RQ3 | `results/rq2x-*/` |
+| `rq5x` | FIFO (the best fixed distribution on validation) and N, FT, SC of fast GR, small GR (18 instances) and fast AZ, small AZ (6 instances), T200, sigma 0.1 and 0.2, then the analysis with RQ5 | `results/rq5x-*/` |
+
+Order: `pilot_x` (any time), `train_x`, `disturbed_x` (needs the small networks), `rq2x`, `rq5x` (needs the levels
+of rq2x).  `rq2x` stops before its runs if a network is missing.  Every network records the whole time of its
+training in `summary.json` (`timing`: seconds of the setup, the references under disturbances, the copy of the
+teacher, the validation of the start network and the iterations, with workers and machine), and every iteration
+the seconds of sampling, fitting and validation in `history.json`.
+
 ## 5. Results and analysis
 
 Every run writes one line to `results.jsonl`: instance, family, size class, configuration, entropy level,
@@ -158,6 +180,8 @@ rollout steps.  For RQ5 the line also holds the realised makespans in the 30 fix
 | RQ4 | `by_size_ratio`, `tests_other_sizes`, `trend` |
 | RQ5 | `summary` (realised gap, its standard deviation, increase over the undisturbed makespan), `friedman`, `tests` |
 | rules | extension of RQ1-RQ2 (step `rules`, analysed with the U, MWKR and LR runs of RQ2): `validation` (the fixed distributions ranked on the validation instances at their chosen level, with the entropy reached), `friedman` over U, MWKR, MOR, SPT, FIFO and LR, `tests` (LR against each), `tests_best_fixed` (LR against the best fixed distribution on validation, Holm over the budgets), `tests_rules` (MOR, SPT, FIFO against U and MWKR) |
+| rq2x | extension of RQ2 and RQ7 (analysed with RQ2, the rules and the AZ runs of RQ3): `validation`, `friedman` (fixed and GR-type, all instances and size classes) and `friedman_matched` (with the AZ-type, on the 24 instances), `tests_best_fixed` and `tests_u` (every learned distribution against the best fixed distribution on validation and against U; each learned distribution its own Holm family of six budgets; GR-type on all, each size class and the 24, AZ-type on the 24), `tests_fixed` (against every fixed distribution), `time_to_target` (time per decision and iterations to reach the I200 gap of the best fixed distribution and of U; NaN = not reached within the budgets), `time_to_target_instances` and `time_to_target_summary` (the same per instance: share reached, median time ratio), `tests_rq7` (small against deep, fast against deep, small against fast, per family), `convergence_matched`, `summary_matched` |
+| rq5x | extension of RQ5 (analysed with RQ5): `summary`, `tests_training` (FT and SC against N, FT against SC, per family), `tests_robustness` (every network against U, MWKR and FIFO), `tests_rq7` (small and fast against deep, the same variant) |
 | Every experiment | `anytime` and `anytime_summary`, with the figures `anytime_<budget>.png/pdf` (see below) |
 
 **Anytime curves (convergence to the BKS).**  Every run also records `anytime`: the best makespan of any
@@ -343,7 +367,7 @@ What follows from them:
 
 ## 8. Tests
 
-`pytest` runs 194 tests in under a minute; `pytest -m "not slow"` leaves out the end-to-end ones.
+`pytest` runs 267 tests in about two minutes; `pytest -m "not slow"` leaves out the end-to-end ones.
 
 | File | What it checks |
 |---|---|
@@ -355,6 +379,8 @@ What follows from them:
 | `test_mcts.py` | untried operations first, one node per iteration, backup, UCT formula, subtree reuse, budgets, determinism, recording, PUCT priors and Dirichlet noise |
 | `test_training.py` | replay buffer, ranked reward, self-play episodes, trainer, stopping rules, reproducibility, parallel self-play, a network learning from informative targets, the self-play search with an informative value, the warm start, random search, entropy-level selection, offline assessment |
 | `test_fast.py` | features by hand, sizes of the fast networks, NumPy against PyTorch, fast rollouts, copying, self-play from scratch, committed-action targets, the `train-fast` command in an experiment |
+| `test_rules.py` | MOR, SPT and FIFO as rollout distributions, their temperatures, the design and analysis of the extension, the step `rules` |
+| `test_extension.py` | the extension: the result folders of the finished experiments unchanged, the small networks (architecture, NumPy against PyTorch, incremental evaluation), their start (curriculum, small AZ copies small GIN), the designs of rq2x and rq5x, the analyses, the steps, the pilot study of the extension and the recorded training time (end to end) |
 | `test_stats.py` | Wilcoxon against SciPy and by hand, effect sizes, Holm by hand, Friedman, comparison tables |
 | `test_analysis.py` | gaps, summaries, convergence, time to target, the tables of RQ1-RQ5 on synthetic results, report files |
 | `test_experiments.py` | configuration files, run counts of Table 3.6, seeds, validation checks (published rule gaps reproduced), pilot study, and end-to-end runs: resume, reproducibility across processes, stochastic evaluation, fixed states |
